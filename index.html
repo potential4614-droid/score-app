@@ -8,7 +8,6 @@
     body { font-family: 'Malgun Gothic', sans-serif; text-align: center; padding: 20px; background-color: #f9f9f9; max-width: 500px; margin: 0 auto; }
     h2 { color: #333; margin-bottom: 10px; }
     
-    /* 목표 점수 설정 스타일 */
     .target-setting { background: #fff; padding: 12px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); font-size: 15px; }
     .target-setting input { width: 60px; padding: 5px; font-size: 16px; text-align: center; border: 1px solid #ddd; border-radius: 5px; margin: 0 5px; font-weight: bold; color: #28a745; }
 
@@ -25,15 +24,14 @@
     .btn-add { background-color: #28a745; margin-bottom: 10px; }
     .btn-reset { background-color: #6c757d; margin-bottom: 25px; }
 
-    /* 히스토리 섹션 스타일 */
     .history-section { background: white; padding: 15px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: left; }
     .history-section h4 { margin-top: 0; margin-bottom: 10px; color: #444; border-bottom: 2px solid #eee; padding-bottom: 5px; }
-    .history-list { list-style: none; padding: 0; margin: 0; max-height: 150px; overflow-y: auto; font-size: 14px; }
-    .history-list li { padding: 6px 0; border-bottom: 1px dashed #eee; color: #555; display: flex; justify-content: space-between; }
+    .history-list { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; font-size: 15px; }
+    .history-list li { padding: 8px 0; border-bottom: 1px dashed #eee; color: #555; display: flex; justify-content: space-between; align-items: center; }
     .history-list li:last-child { border-bottom: none; }
-    .win-tag { font-weight: bold; }
-    .win-husband { color: #007bff; }
-    .win-wife { color: #dc3545; }
+    .win-tag { font-weight: bold; background: #f0f0f0; padding: 4px 10px; border-radius: 8px; }
+    .win-husband { color: #007bff; background: #e6f2ff; }
+    .win-wife { color: #dc3545; background: #ffe6e6; }
   </style>
 </head>
 <body>
@@ -70,16 +68,13 @@
   </div>
 
   <script>
-    // 변수 초기화 (저장된 데이터가 있으면 불러오고, 없으면 0이나 빈 배열로 시작)
     let total1 = 0, total2 = 0;
     let win1 = parseInt(localStorage.getItem('gostop_win1')) || 0;
     let win2 = parseInt(localStorage.getItem('gostop_win2')) || 0;
     let historyData = JSON.parse(localStorage.getItem('gostop_history')) || [];
     
-    // 페이지가 처음 열릴 때 목표 점수 불러오기 (기본값 50)
     document.getElementById('targetScore').value = localStorage.getItem('gostop_target') || 50;
 
-    // 초기 화면 표시 업데이트
     updateDisplay();
     renderHistory();
 
@@ -126,7 +121,6 @@
       localStorage.setItem('gostop_target', target);
     }
 
-    // 승리 판단 로직 (설정한 목표 점수 기준)
     function checkWinner() {
       let target = parseInt(document.getElementById('targetScore').value) || 50;
       
@@ -137,7 +131,6 @@
       }
     }
 
-    // 승리 기록 및 날짜 저장 기능
     function recordWin(winner, target) {
       if (winner === '남편') {
         win1++;
@@ -147,28 +140,28 @@
         localStorage.setItem('gostop_win2', win2);
       }
 
-      // 오늘 날짜 생성 (예: 2026. 06. 29.)
       let now = new Date();
       let dateString = now.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' });
 
-      // 히스토리 배열에 객체 형태로 추가
+      // ★수정된 부분: 승리 시점의 점수(total1, total2)를 함께 저장
       historyData.unshift({
         date: dateString,
         winner: winner,
-        target: target
+        target: target,
+        score1: total1,
+        score2: total2
       });
       
-      // 브라우저에 히스토리 영구 저장
       localStorage.setItem('gostop_history', JSON.stringify(historyData));
 
-      alert(`🎉 ${winner} 승리! (${target}점 선착 성공) 🎉`);
+      // 팝업 알림도 점수가 보이게 변경
+      alert(`🎉 ${winner} 승리! (최종 점수 남편 ${total1} : ${total2} 아내) 🎉`);
       
       updateDisplay();
       renderHistory();
       resetBoard();
     }
 
-    // 히스토리 화면에 그려주는 기능
     function renderHistory() {
       let listHtml = '';
       if (historyData.length === 0) {
@@ -176,9 +169,14 @@
       } else {
         historyData.forEach(item => {
           let winClass = item.winner === '남편' ? 'win-husband' : 'win-wife';
+          
+          // ★수정된 부분: 예전 기록(점수가 없는 기록)은 '?'로 처리, 새 기록은 점수 표시
+          let s1 = item.score1 !== undefined ? item.score1 : "?";
+          let s2 = item.score2 !== undefined ? item.score2 : "?";
+
           listHtml += `<li>
             <span>📅 ${item.date}</span>
-            <span class="win-tag ${winClass}">${item.winner} 승리 (${item.target}점 기준)</span>
+            <span class="win-tag ${winClass}">남편 ${s1} : ${s2} 아내</span>
           </li>`;
         });
       }
